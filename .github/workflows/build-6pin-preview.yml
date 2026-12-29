@@ -1,0 +1,44 @@
+name: Build 6PIN Android preview APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/6PIN-android.zip"
+      - ".github/workflows/build-6pin-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out ORBIT
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract Android project
+        run: |
+          test -f android/6PIN-android.zip
+          mkdir -p android
+          unzip -q android/6PIN-android.zip -d android
+          test -f android/6PIN/gradlew
+          chmod +x android/6PIN/gradlew
+
+      - name: Build debug APK
+        working-directory: android/6PIN
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-preview-debug-apk
+          path: android/6PIN/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
